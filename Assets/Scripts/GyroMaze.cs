@@ -4,8 +4,10 @@ using UnityEngine.InputSystem;
 
 public class GyroMaze : MonoBehaviour
 {
-    [SerializeField] private float maxRollAngle = 45.0f;
-    [SerializeField] private float maxPitchAngle = 45.0f;
+    [SerializeField] private float AngleIntensity = 1.0f;
+    [SerializeField] private float AngleSpeed = 2.0f;
+    [SerializeField] private float RollAngleRange = 15.0f;
+    [SerializeField] private float PitchAngleRange = 15.0f;
 
     [SerializeField] private bool invertX;
     [SerializeField] private bool invertZ;
@@ -27,21 +29,34 @@ public class GyroMaze : MonoBehaviour
         float horizontalTilt = Accelerometer.current.acceleration.x.ReadValue();
         float verticalTilt = Accelerometer.current.acceleration.y.ReadValue();
 
-        float targetRoll = horizontalTilt * maxRollAngle;
-        float targetPitch = verticalTilt * maxPitchAngle;
+        //Debug.Log($"X: {horizontalTilt} Y: {verticalTilt}");
+
+        float targetRoll = Mathf.Clamp(horizontalTilt * AngleIntensity, -RollAngleRange, RollAngleRange);
+        float targetPitch = Mathf.Clamp(verticalTilt * AngleIntensity, -PitchAngleRange, PitchAngleRange);
+
+        if (invertX)
+            targetRoll *= -1;
+
+        if (invertZ)
+            targetPitch *= -1;
+
+        Debug.Log($"X: {targetRoll} Y: {targetPitch}");
 
         Vector3 currentRotation = transform.localEulerAngles;
 
-        float newX = Mathf.Lerp(currentRotation.x, -targetRoll, Time.deltaTime);
-        float newZ = Mathf.Lerp(currentRotation.z, -targetPitch, Time.deltaTime);
+        float currentX = NormalizeAngle(currentRotation.x);
+        float currentZ = NormalizeAngle(currentRotation.z);
 
-        if (invertX)
-            newX *= -1;
-
-        if (invertZ)
-            newZ *= -1;
+        float newX = Mathf.Lerp(currentX, -targetRoll, Time.deltaTime * AngleSpeed);
+        float newZ = Mathf.Lerp(currentZ, -targetPitch, Time.deltaTime * AngleSpeed);
 
         transform.localEulerAngles = new Vector3(newX, currentRotation.y, newZ);
 
+    }
+
+    float NormalizeAngle(float angle)
+    {
+        if (angle > 180f) angle -= 360f;
+        return angle;
     }
 }
